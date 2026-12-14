@@ -1,5 +1,5 @@
-import { CONTROLS, type ControlId } from "../engine/controls.ts";
-import type { Patch } from "../engine/patch.ts";
+import type { ParamName, Patch } from "../junox/patches.ts";
+import { PARAM_NAMES, positionOf } from "./controls.ts";
 
 interface Fader {
   readonly kind: "fader";
@@ -14,102 +14,113 @@ interface Fader {
 
 interface Switch {
   readonly kind: "switch";
-  readonly id: string;
+  readonly id: ParamName;
   readonly name: string;
-  readonly value: number;
   readonly colour: string;
 }
 
 interface Choice {
   readonly kind: "choice";
-  readonly id: string;
+  readonly id: ParamName;
   readonly name: string;
-  readonly value: number;
   readonly options: readonly string[];
   readonly colours?: readonly string[];
   readonly isStacked?: boolean;
 }
 
-type Control = Fader | Switch | Choice;
+interface LfoTrigger {
+  readonly kind: "lfoTrigger";
+  readonly name: string;
+}
+
+type Control = Fader | Switch | Choice | LfoTrigger;
 
 interface Section {
   readonly name: string;
   readonly controls: readonly Control[];
 }
 
-const fader = <Id extends string>(
-  id: Id,
-  name: string,
-  value: number,
-  extra: Partial<Fader> = {},
-) => ({ kind: "fader", min: 0, max: 10, step: 0.1, ...extra, id, name, value }) as const;
+const fader = <Id extends string>(id: Id, name: string, extra: Partial<Fader> = {}) =>
+  ({ kind: "fader", value: 0, min: 0, max: 10, step: 0.1, ...extra, id, name }) as const;
 
-const toggle = (id: ControlId, name: string, value: number, colour: string): Switch => ({
+const param = (id: ParamName, name: string, extra?: Partial<Fader>): Fader =>
+  fader(id, name, extra);
+
+const toggle = (id: ParamName, name: string, colour: string): Switch => ({
   kind: "switch",
   id,
   name,
-  value,
   colour,
 });
 
 const choice = (
-  id: ControlId,
+  id: ParamName,
   name: string,
-  value: number,
   options: readonly string[],
   extra: Partial<Choice> = {},
-): Choice => ({ kind: "choice", id, name, value, options, ...extra });
+): Choice => ({ kind: "choice", id, name, options, ...extra });
+
+const STACKED = { isStacked: true };
 
 const ROWS: readonly (readonly Section[])[] = [
   [
-    { name: "LFO", controls: [fader("lfoRate", "Rate", 5), fader("lfoDelay", "Delay", 0)] },
+    {
+      name: "LFO",
+      controls: [
+        param("lfo.frequency", "Rate"),
+        param("lfo.delay", "Delay"),
+        choice("lfo.autoTrigger", "LFO trigger mode", ["Auto", "Man"], STACKED),
+        { kind: "lfoTrigger", name: "Trg" },
+      ],
+    },
     {
       name: "DCO",
       controls: [
-        choice("feet", "Range", 1, ["16′", "8′", "4′"]),
-        fader("dcoLfo", "LFO", 0),
-        fader("pwm", "PWM", 5),
-        choice("pwmSource", "PWM source", 0, ["LFO", "Man", "Env"], { isStacked: true }),
-        toggle("pulse", "Pulse", 1, "white"),
-        toggle("saw", "Saw", 1, "yellow"),
-        fader("sub", "Sub", 3),
-        fader("noise", "Noise", 0),
+        choice("dco.range", "Range", ["16′", "8′", "4′"]),
+        param("dco.lfo", "LFO"),
+        param("dco.pwm", "PWM"),
+        choice("dco.pwmSource", "PWM source", ["LFO", "Man", "Env"], STACKED),
+        toggle("dco.pulse", "Pulse", "white"),
+        toggle("dco.saw", "Saw", "yellow"),
+        toggle("dco.sub", "Sub", "orange"),
+        param("dco.subAmount", "Sub"),
+        param("dco.noise", "Noise"),
       ],
     },
-    { name: "HPF", controls: [fader("hpf", "Freq", 0, { max: 3, step: 1 })] },
+    { name: "HPF", controls: [param("hpf", "Freq", { max: 3, step: 1 })] },
   ],
   [
     {
       name: "VCF",
       controls: [
-        fader("cutoff", "Freq", 5),
-        fader("resonance", "Res", 2),
-        choice("vcfEnvPolarity", "Envelope polarity", 0, ["+", "−"], { isStacked: true }),
-        fader("vcfEnv", "Env", 4),
-        fader("vcfLfo", "LFO", 0),
-        fader("vcfKey", "Kybd", 5),
+        param("vcf.frequency", "Freq"),
+        param("vcf.resonance", "Res"),
+        choice("vcf.modPositive", "Envelope polarity", ["+", "−"], STACKED),
+        param("vcf.envMod", "Env"),
+        param("vcf.lfoMod", "LFO"),
+        param("vcf.keyMod", "Kybd"),
       ],
     },
     {
       name: "VCA",
       controls: [
-        choice("vcaMode", "Mode", 0, ["Env", "Gate"], { isStacked: true }),
-        fader("vcaLevel", "Level", 0, { min: -5, max: 5 }),
+        choice("vcaType", "VCA mode", ["Env", "Gate"], STACKED),
+        param("vca", "Level", { min: -5, max: 5 }),
       ],
     },
     {
       name: "ENV",
       controls: [
-        fader("attack", "A", 1),
-        fader("decay", "D", 5),
-        fader("sustain", "S", 6),
-        fader("release", "R", 5),
+        param("env.attack", "A"),
+        param("env.decay", "D"),
+        param("env.sustain", "S"),
+        param("env.release", "R"),
       ],
     },
     {
       name: "Chorus",
       controls: [
-        choice("chorus", "Mode", 1, ["Off", "I", "II", "I+II"], {
+        choice("chorus", "Chorus mode", ["Off", "I", "II", "I+II"], {
           colours: ["white", "yellow", "orange", "orange"],
         }),
       ],
@@ -118,13 +129,14 @@ const ROWS: readonly (readonly Section[])[] = [
 ];
 
 const BENDER = [
-  fader("toPitch", "DCO", 5),
-  fader("toCutoff", "VCF", 0),
-  fader("position", "Bend", 0, { min: -1, max: 1, step: 0.01, isSprung: true }),
+  fader("toPitch", "DCO", { value: 5 }),
+  fader("toCutoff", "VCF"),
+  fader("position", "Bend", { min: -1, max: 1, step: 0.01, isSprung: true }),
 ] as const;
 
 type BenderId = (typeof BENDER)[number]["id"];
 type Turn<Id> = (id: Id, value: number) => void;
+type Trigger = (isDown: boolean) => void;
 
 function buildFader(control: Fader, turn: Turn<string>): HTMLElement {
   const { id, name, value, min, max, step, isSprung } = control;
@@ -150,103 +162,100 @@ function buildFader(control: Fader, turn: Turn<string>): HTMLElement {
   return label;
 }
 
-interface ButtonInput {
-  readonly type: "radio" | "checkbox";
-  readonly name: string;
-  readonly checked: boolean;
-  readonly value?: string;
-}
-
 function buildButton(
   name: string,
   colour: string | undefined,
-  { type, name: field, checked, value = "on" }: ButtonInput,
-  onChange: (isChecked: boolean) => void,
-): HTMLElement {
+  field: Pick<HTMLInputElement, "type" | "name" | "value">,
+): [HTMLElement, HTMLInputElement] {
   const label = document.createElement("label");
   label.className = `button ${colour ?? ""}`;
   const input = document.createElement("input");
-  input.type = type;
-  input.name = field;
-  input.value = value;
-  input.checked = checked;
-  input.addEventListener("change", () => onChange(input.checked));
+  Object.assign(input, field);
   label.append(name, input);
-  return label;
+  return [label, input];
 }
 
 function buildChoice(control: Choice, turn: Turn<string>): HTMLElement {
-  const { id, name, value, options, colours, isStacked } = control;
+  const { id, name, options, colours, isStacked } = control;
   const group = document.createElement("fieldset");
   group.ariaLabel = name;
   group.classList.toggle("stacked", isStacked === true);
-  group.append(
-    ...options.map((option, position) =>
-      buildButton(
-        option,
-        colours?.[position],
-        { type: "radio", name: id, value: `${position}`, checked: position === value },
-        () => turn(id, position),
-      ),
-    ),
-  );
+  for (const [position, option] of options.entries()) {
+    const field = { type: "radio", name: id, value: `${position}` };
+    const [button, input] = buildButton(option, colours?.[position], field);
+    input.addEventListener("change", () => turn(id, position));
+    group.append(button);
+  }
   return group;
 }
 
-function buildControl(control: Control, turn: Turn<string>): HTMLElement {
+function buildSwitch({ id, name, colour }: Switch, turn: Turn<string>): HTMLElement {
+  const [button, input] = buildButton(name, colour, { type: "checkbox", name: id, value: "on" });
+  input.addEventListener("change", () => turn(id, Number(input.checked)));
+  return button;
+}
+
+function buildLfoTrigger({ name }: LfoTrigger, trigger: Trigger): HTMLElement {
+  const [button, input] = buildButton(name, undefined, { type: "button", name: "", value: "" });
+  input.ariaLabel = "LFO trigger";
+  input.addEventListener("pointerdown", ({ pointerId }) => {
+    input.setPointerCapture(pointerId);
+    trigger(true);
+  });
+  input.addEventListener("lostpointercapture", () => trigger(false));
+  return button;
+}
+
+function buildControl(control: Control, turn: Turn<string>, trigger: Trigger): HTMLElement {
   switch (control.kind) {
     case "fader":
       return buildFader(control, turn);
     case "choice":
       return buildChoice(control, turn);
-    case "switch": {
-      const { id, name, value, colour } = control;
-      return buildButton(
-        name,
-        colour,
-        { type: "checkbox", name: id, checked: value === 1 },
-        (isChecked) => turn(id, Number(isChecked)),
-      );
-    }
+    case "switch":
+      return buildSwitch(control, turn);
+    case "lfoTrigger":
+      return buildLfoTrigger(control, trigger);
   }
 }
 
-function buildSection({ name, controls }: Section, turn: Turn<string>): HTMLElement {
+function buildSection(name: string, controls: readonly HTMLElement[]): HTMLElement {
   const section = document.createElement("section");
   const heading = document.createElement("h2");
   heading.textContent = name;
   const row = document.createElement("div");
-  row.append(...controls.map((control) => buildControl(control, turn)));
+  row.append(...controls);
   section.append(heading, row);
   return section;
 }
 
-export function buildPanel(panel: HTMLFormElement, turn: Turn<ControlId>): void {
+export function buildPanel(
+  panel: HTMLFormElement,
+  turn: Turn<ParamName>,
+  triggerLfo: Trigger,
+): void {
+  const turnParam: Turn<string> = (id, position) => turn(id as ParamName, position);
   for (const sections of ROWS) {
     const row = document.createElement("div");
-    row.append(
-      ...sections.map((section) =>
-        buildSection(section, (id, value) => turn(id as ControlId, value)),
-      ),
-    );
+    for (const { name, controls } of sections) {
+      const elements = controls.map((control) => buildControl(control, turnParam, triggerLfo));
+      row.append(buildSection(name, elements));
+    }
     panel.append(row);
   }
 }
 
 export function buildBender(place: HTMLElement, turn: Turn<BenderId>): void {
-  const section = { name: "Bender", controls: BENDER };
-  place.prepend(buildSection(section, (id, value) => turn(id as BenderId, value)));
+  const faders = BENDER.map((control) =>
+    buildFader(control, (id, value) => turn(id as BenderId, value)),
+  );
+  place.prepend(buildSection("Bender", faders));
 }
 
-export const initialPatch = (patch: Patch): Patch =>
-  ROWS.flat()
-    .flatMap(({ controls }) => controls)
-    .reduce((current, { id, value }) => CONTROLS[id as ControlId].turn(current, value), patch);
-
 export function showPatch(panel: HTMLFormElement, patch: Patch): void {
-  for (const [id, control] of Object.entries(CONTROLS)) {
-    const input = panel.elements.namedItem(id);
-    const position = control.position(patch);
+  for (const name of PARAM_NAMES) {
+    const input = panel.elements.namedItem(name);
+    const position = positionOf(patch, name);
     if (input instanceof HTMLInputElement && input.type === "checkbox") {
       input.checked = position === 1;
     } else if (input instanceof HTMLInputElement || input instanceof RadioNodeList) {

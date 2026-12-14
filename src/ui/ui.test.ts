@@ -1,20 +1,21 @@
 import { expect, test } from "vitest";
-import { CONTROLS, type ControlId } from "../engine/controls.ts";
+import patches from "../junox/patches.ts";
+import { PARAM_NAMES, positionOf } from "./controls.ts";
 import { receiveMidi } from "./midi.ts";
-import { decodePatch, encodePatch, PRESETS } from "./patches.ts";
+import { decodePatch, encodePatch } from "./share.ts";
 
 test("a patch link brings back the position of every control", () => {
-  for (const { place, patch } of PRESETS) {
+  for (const patch of patches) {
     const shared = decodePatch(encodePatch(patch));
-    if (!shared) throw new Error(`${place} did not decode`);
-    for (const id of Object.keys(CONTROLS) as ControlId[]) {
-      expect(CONTROLS[id].position(shared), `${place} ${id}`).toBe(CONTROLS[id].position(patch));
+    if (!shared) throw new Error(`${patch.name} did not decode`);
+    for (const name of PARAM_NAMES) {
+      expect(positionOf(shared, name), `${patch.name} ${name}`).toBe(positionOf(patch, name));
     }
   }
 });
 
 test("a damaged patch link is refused", () => {
-  const code = encodePatch(PRESETS[0].patch);
+  const code = encodePatch(patches[0]);
   expect(decodePatch("")).toBeUndefined();
   expect(decodePatch(code.slice(0, code.lastIndexOf("_")))).toBeUndefined();
   expect(decodePatch(code.replace(/^[^_]*/, "x"))).toBeUndefined();

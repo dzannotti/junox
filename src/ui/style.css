@@ -311,6 +311,10 @@ fieldset:not(.stacked) {
   box-shadow: none;
 }
 
+.button input[type="button"] {
+  padding: 0;
+}
+
 .button input::before {
   content: "";
   position: absolute;

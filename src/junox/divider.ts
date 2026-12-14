@@ -1,3 +1,5 @@
+import { clamp } from "./utils.ts";
+
 const LOWEST_NOTE = 24;
 const HIGHEST_NOTE = 108;
 
@@ -11,4 +13,4 @@ const DIVISORS = [
 ];
 
 export const divisorOf = (note: number): number =>
-  DIVISORS[Math.max(LOWEST_NOTE, Math.min(HIGHEST_NOTE, note)) - LOWEST_NOTE];
+  DIVISORS[clamp(note, LOWEST_NOTE, HIGHEST_NOTE) - LOWEST_NOTE];

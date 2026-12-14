@@ -30,7 +30,7 @@ export function decimationTaps(outputRate: number): Float64Array {
   return taps.map((tap) => tap / sum);
 }
 
-export class Decimator {
+export default class Decimator {
   readonly #taps: Float64Array;
   readonly #history: Float64Array;
   #at = 0;
@@ -40,7 +40,7 @@ export class Decimator {
     this.#history = new Float64Array(this.#taps.length * 2);
   }
 
-  next(input: Float64Array): number {
+  render(input: Float64Array): number {
     const taps = this.#taps;
     const history = this.#history;
     const size = taps.length;

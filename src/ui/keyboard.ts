@@ -5,7 +5,6 @@ const TYPED_CODES = [..."AWSEDFTGYHUJKOLP".split("").map((letter) => `Key${lette
 const TYPED_BASE = 60;
 
 export interface Player {
-  readonly isHeld: (key: number) => boolean;
   readonly press: (key: number) => void;
   readonly release: (key: number) => void;
   readonly releaseAll: () => void;
@@ -65,7 +64,7 @@ export function buildKeyboard(
   window.addEventListener("pointerup", lift);
   window.addEventListener("pointercancel", lift);
   window.addEventListener("blur", releaseAll);
-  return { isHeld: (key) => held.has(key), press, release, releaseAll };
+  return { press, release, releaseAll };
 }
 
 export function playFromComputerKeys({ press, release }: Player, octave: () => number): void {

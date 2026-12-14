@@ -1,5 +1,5 @@
-import { tanh } from "./saturation.ts";
-import { VCF_POLE_CEILING_HZ } from "./unit.ts";
+import { VCF_POLE_CEILING_HZ } from "./constants.ts";
+import { clamp, fastTanh } from "./utils.ts";
 
 const PAIR_VOLTS = 0.0517;
 const STAGE_DRIVE = 560 / (68_000 + 2 * 560) / PAIR_VOLTS;
@@ -14,9 +14,10 @@ const RINGS_ABOVE = 3.8;
 const MAX_ITERATIONS = 12;
 const TOLERANCE_VOLTS = 1e-7;
 
-export const rings = (feedback: number): boolean => feedback > RINGS_ABOVE;
+export const rings = (resonance: number): boolean => resonance > RINGS_ABOVE;
 
-export class Vcf {
+export default class VCF {
+  readonly #sampleRate: number;
   #slew = 0;
   #state0 = 0;
   #state1 = 0;
@@ -27,10 +28,16 @@ export class Vcf {
   #volts2 = 0;
   #volts3 = 0;
 
-  setPole(hz: number, sampleRate: number): void {
-    const pole = Math.max(1, Math.min(VCF_POLE_CEILING_HZ, hz));
+  constructor({ cutoff, sampleRate }: { cutoff: number; sampleRate: number }) {
+    this.#sampleRate = sampleRate;
+    this.setCutoff(cutoff);
+  }
+
+  setCutoff(cutoff: number): void {
+    const pole = clamp(cutoff, 1, VCF_POLE_CEILING_HZ);
     const matched = Math.min(pole, MATCHED_BELOW_HZ);
-    this.#slew = ((pole / matched) * Math.tan((Math.PI * matched) / sampleRate)) / STAGE_DRIVE;
+    this.#slew =
+      ((pole / matched) * Math.tan((Math.PI * matched) / this.#sampleRate)) / STAGE_DRIVE;
   }
 
   reset(): void {
@@ -38,7 +45,7 @@ export class Vcf {
     this.#volts0 = this.#volts1 = this.#volts2 = this.#volts3 = 0;
   }
 
-  next(input: number, feedback: number): number {
+  render(input: number, resonance: number): number {
     const w = this.#slew;
     const s0 = this.#state0;
     const s1 = this.#state1;
@@ -48,28 +55,28 @@ export class Vcf {
     let v1 = this.#volts1;
     let v2 = this.#volts2;
     let v3 = this.#volts3;
-    const ring = RESONANCE_DRIVE * feedback;
+    const ring = RESONANCE_DRIVE * resonance;
 
     for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-      const resonance = tanh(RESONANCE_FROM_INPUT * input - RESONANCE_FROM_OUTPUT * v3);
-      const resonanceSlope = 1 - resonance * resonance;
-      const current0 = tanh(INPUT_DRIVE * input + INPUT_FEEDBACK_DRIVE * v0 + ring * resonance);
+      const returned = fastTanh(RESONANCE_FROM_INPUT * input - RESONANCE_FROM_OUTPUT * v3);
+      const returnedSlope = 1 - returned * returned;
+      const current0 = fastTanh(INPUT_DRIVE * input + INPUT_FEEDBACK_DRIVE * v0 + ring * returned);
       const slope0 = w * (1 - current0 * current0);
       const pivot = 1 + slope0 * INPUT_FEEDBACK_DRIVE;
-      const loopGain = -slope0 * ring * resonanceSlope * RESONANCE_FROM_OUTPUT;
+      const loopGain = -slope0 * ring * returnedSlope * RESONANCE_FROM_OUTPUT;
       const error0 = v0 - s0 + w * current0;
 
-      const current1 = tanh(STAGE_DRIVE * (v0 + v1));
+      const current1 = fastTanh(STAGE_DRIVE * (v0 + v1));
       const coupling1 = w * (1 - current1 * current1) * STAGE_DRIVE;
       const offset1 = -(v1 - s1 + w * current1) / (1 + coupling1);
       const gain1 = -coupling1 / (1 + coupling1);
 
-      const current2 = tanh(STAGE_DRIVE * (v1 + v2));
+      const current2 = fastTanh(STAGE_DRIVE * (v1 + v2));
       const coupling2 = w * (1 - current2 * current2) * STAGE_DRIVE;
       const offset2 = -(v2 - s2 + w * current2 + coupling2 * offset1) / (1 + coupling2);
       const gain2 = (-coupling2 * gain1) / (1 + coupling2);
 
-      const current3 = tanh(STAGE_DRIVE * (v2 + v3));
+      const current3 = fastTanh(STAGE_DRIVE * (v2 + v3));
       const coupling3 = w * (1 - current3 * current3) * STAGE_DRIVE;
       const offset3 = -(v3 - s3 + w * current3 + coupling3 * offset2) / (1 + coupling3);
       const gain3 = (-coupling3 * gain2) / (1 + coupling3);

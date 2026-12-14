@@ -9,7 +9,7 @@ A Roland Juno-60 that you can play in the browser, written in TypeScript.
 ## What it does
 
 - Six voices. Each one has a DCO with saw, pulse and sub oscillator, a four-pole resonant filter, and an envelope.
-- Noise, high-pass filter, LFO with delay, bender, and the stereo chorus: I, II, or both together.
+- Noise, high-pass filter, LFO with delay and manual trigger, bender, and the stereo chorus: I, II, or both together.
 - The 112 factory patches, in banks A and B.
 - A scope in the display, sound recording, and links that share a patch.
 
@@ -46,20 +46,20 @@ Each pull request runs the checks. Each merge to `master` also publishes the pag
 
 | Path | Content |
 |---|---|
-| `src/engine` | The synthesizer, one file for each circuit block. It does not use the browser, so the tests run it in Node. |
-| `src/ui` | The panel, the keyboard, MIDI and the AudioWorklet |
+| `src/junox` | The synthesizer, one file for each circuit block. It does not use the browser, so the tests run it in Node. |
+| `src/ui` | The panel, the keyboard, the scope and MIDI |
+| `src/synth.worklet.ts` | Runs the synthesizer on the audio thread |
+| `src/synth.node.ts` | Sends notes and panel changes to the worklet |
+| `src/audio.ts` | Starts the audio, and records it |
 
-The signal path, with the file names:
+`Junox` in `junox.ts` owns the six voices and the parts that they share. For each sample it calls `tick()`, which moves the control signals, and then `render()` on each block:
 
 ```
-controls -> patch -> panel
-                       |
-     dco -> vcf -> vca, with envelope      (voice, six times)
-                       |
-     decimator -> high-pass -> level -> chorus -> out
+Voice (six times):  DCO -> VCF -> VCA, with the envelopes
+Junox:              sum -> decimator -> high-pass -> level -> chorus -> out
 ```
 
-`knobs.ts` converts a slider position to the 8-bit value that a patch stores. `panel.ts` converts that value to volts, hertz and seconds.
+A patch stores an 8-bit value for each slider. `params.ts` converts a slider position to that value, and the value to volts, hertz and seconds.
 
 ## Licence
 

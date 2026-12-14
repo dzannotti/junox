@@ -1,3 +1,5 @@
+import { clamp } from "./utils.ts";
+
 export const SAW_VOLTS = 12;
 
 export interface Mix {
@@ -18,11 +20,12 @@ export function smoothStep(x: number): number {
   return x < 0 ? tail : 1 - tail;
 }
 
-export class Dco {
+export default class DCO {
   phase = 0;
   isPulseLow = false;
   isSubLow = false;
-  #narrow = 0.5;
+  #increment = 0;
+  #pwm = 0.5;
   #naive = 0;
   #naiveNext = 0;
   #residual0 = 0;
@@ -35,43 +38,49 @@ export class Dco {
   restart(): void {
     if (this.phase < 0.5) this.isSubLow = !this.isSubLow;
     this.phase = 0.5;
-    this.isPulseLow = this.phase >= this.#narrow;
+    this.isPulseLow = this.phase >= this.#pwm;
   }
 
-  setThreshold(narrow: number, mix: Mix): void {
-    this.#narrow = narrow;
-    const isLow = this.phase >= narrow;
+  setPwm(pwm: number, mix: Mix): void {
+    this.#pwm = pwm;
+    const isLow = this.phase >= pwm;
     if (isLow === this.isPulseLow) return;
     this.isPulseLow = isLow;
     this.#step(isLow ? -mix.pulse : mix.pulse, 0);
   }
 
-  skip(cycles: number): void {
+  skip(samples: number): void {
+    const cycles = this.#increment * samples;
     const end = this.phase + cycles;
     const toggles = Math.floor(end + 0.5) - Math.floor(this.phase + 0.5);
     if (toggles % 2 === 1) this.isSubLow = !this.isSubLow;
     this.phase = end - Math.floor(end);
-    this.isPulseLow = this.phase >= this.#narrow;
+    this.isPulseLow = this.phase >= this.#pwm;
   }
 
-  next(increment: number, mix: Mix): number {
+  tick(cyclesPerSample: number): void {
+    this.#increment = cyclesPerSample;
+  }
+
+  render(mix: Mix): number {
+    const increment = this.#increment;
     let remaining = increment;
     for (;;) {
       const half = this.phase < 0.5 ? 0.5 : 1;
-      const compare = this.isPulseLow ? 1 : this.#narrow;
+      const compare = this.isPulseLow ? 1 : this.#pwm;
       const target = Math.min(half, compare);
       if (this.phase + remaining < target) {
         this.phase += remaining;
         break;
       }
       remaining -= target - this.phase;
-      const age = Math.max(0, Math.min(1, remaining / increment));
+      const age = clamp(remaining / increment, 0, 1);
       this.phase = target;
       if (target === 0.5) {
         this.isSubLow = !this.isSubLow;
         this.#step(this.isSubLow ? -mix.sub : mix.sub, age);
       }
-      if (target === this.#narrow && !this.isPulseLow) {
+      if (target === this.#pwm && !this.isPulseLow) {
         this.isPulseLow = true;
         this.#step(-mix.pulse, age);
       }

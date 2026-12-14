@@ -1,4 +1,4 @@
-import { tanh } from "./saturation.ts";
+import { fastTanh } from "./utils.ts";
 
 const FULL_SCALE_VOLTS = 47e3 * 0.9 * 189e-6;
 const INPUT_DRIVE = 0.0068 / 0.0517;
@@ -16,7 +16,7 @@ export function envelopeGain(level: number): number {
 }
 
 export const amplify = (volts: number, gain: number): number =>
-  FULL_SCALE_VOLTS * gain * tanh(INPUT_DRIVE * volts);
+  FULL_SCALE_VOLTS * gain * fastTanh(INPUT_DRIVE * volts);
 
 export const levelGain = (controlVolts: number): number =>
   10 ** ((DB_AT_CENTRE + DB_PER_VOLT * (controlVolts - 2.5)) / 20);

@@ -1,7 +1,8 @@
-import type { Noise } from "./noise.ts";
-import { OnePole } from "./one-pole.ts";
-import type { ChorusMode } from "./patch.ts";
-import { CHORUS_RATES_HZ, CHORUS_RISE_FRACTION, CHORUS_SIDES } from "./unit.ts";
+import { CHORUS_RATES_HZ, CHORUS_RISE_FRACTION, CHORUS_SIDES } from "./constants.ts";
+import HighPassFilter from "./hpf.ts";
+import type Noise from "./noise.ts";
+import type { ChorusMode } from "./patches.ts";
+import { TWOPI } from "./utils.ts";
 
 export const CELLS = 128;
 const DRY_GAIN = 100 / 47;
@@ -134,7 +135,7 @@ export class DelayLine {
     });
   }
 
-  next(input: InputFilter, delay: number): number {
+  render(input: InputFilter, delay: number): number {
     const modes = this.#modes;
     const dt = this.#dt;
     for (let i = 0; i < modes.length; i++) modes[i].decay();
@@ -155,62 +156,68 @@ export class DelayLine {
 
   #noise(): number {
     if (!this.#hiss) return 0;
-    const transfer = this.#hiss.gaussian();
+    const transfer = this.#hiss.render();
     const change = transfer - this.#lastNoise;
     this.#lastNoise = transfer;
-    return FLAT_NOISE_VOLTS * this.#hiss.gaussian() + TRANSFER_NOISE_VOLTS * change;
+    return FLAT_NOISE_VOLTS * this.#hiss.render() + TRANSFER_NOISE_VOLTS * change;
   }
 }
 
-export interface ChorusOptions {
-  readonly phase: number;
+interface ChorusOptions {
+  readonly sampleRate: number;
+  readonly phase?: number;
   readonly hiss?: Noise;
 }
 
-export class Chorus {
-  left = 0;
-  right = 0;
-  readonly #dt: number;
-  readonly #coupling: OnePole;
+export default class Chorus {
+  readonly out: [number, number] = [0, 0];
+  readonly #sampleRate: number;
+  readonly #coupling: HighPassFilter;
   readonly #input: InputFilter;
   readonly #lines: readonly DelayLine[];
-  readonly #returns: readonly OnePole[];
+  readonly #returns: readonly HighPassFilter[];
+  #mode: ChorusMode = 0;
   #phase: number;
 
-  constructor(sampleRate: number, { phase, hiss }: ChorusOptions) {
-    this.#dt = 1 / sampleRate;
+  constructor({ sampleRate, phase = 0, hiss }: ChorusOptions) {
+    const dt = 1 / sampleRate;
+    this.#sampleRate = sampleRate;
     this.#phase = phase;
-    this.#coupling = new OnePole(14.6, sampleRate);
-    this.#input = new InputFilter(this.#dt);
-    this.#lines = CHORUS_SIDES.map(() => new DelayLine(this.#dt, hiss));
-    this.#returns = CHORUS_SIDES.map(() => new OnePole(11.3, sampleRate));
+    this.#coupling = new HighPassFilter({ cutoff: 14.6, sampleRate });
+    this.#input = new InputFilter(dt);
+    this.#lines = CHORUS_SIDES.map(() => new DelayLine(dt, hiss));
+    this.#returns = CHORUS_SIDES.map(() => new HighPassFilter({ cutoff: 11.3, sampleRate }));
   }
 
-  next(dry: number, mode: ChorusMode): void {
-    this.#phase += CHORUS_RATES_HZ[mode] * this.#dt;
+  setMode(mode: ChorusMode): void {
+    this.#mode = mode;
+  }
+
+  render(input: number): void {
+    this.#phase += CHORUS_RATES_HZ[this.#mode] / this.#sampleRate;
     this.#phase -= Math.floor(this.#phase);
-    const direct = dry * DRY_GAIN;
-    if (mode === "off") {
-      this.left = this.right = direct;
+    const dry = input * DRY_GAIN;
+    if (this.#mode === 0) {
+      this.out[0] = dry;
+      this.out[1] = dry;
       return;
     }
-    const coupled = this.#coupling.high(dry);
-    this.left = direct + this.#wet(0, mode);
-    this.right = direct + this.#wet(1, mode);
+    const coupled = this.#coupling.render(input);
+    this.out[0] = dry + this.#wet(0);
+    this.out[1] = dry + this.#wet(1);
     this.#input.push(coupled);
   }
 
-  #wet(side: number, mode: ChorusMode): number {
-    const { wet } = CHORUS_SIDES[side];
-    const delayed = this.#lines[side].next(this.#input, this.#delay(side, mode));
-    return this.#returns[side].high(delayed) * wet * DRY_GAIN;
+  #wet(side: number): number {
+    const delayed = this.#lines[side].render(this.#input, this.#delay(side));
+    return this.#returns[side].render(delayed) * CHORUS_SIDES[side].wet * DRY_GAIN;
   }
 
-  #delay(side: number, mode: ChorusMode): number {
+  #delay(side: number): number {
     const { centre, sweep, vibratoCentre, vibrato } = CHORUS_SIDES[side];
     const phase = this.#phase;
-    if (mode === "both") {
-      const angle = 2 * Math.PI * phase;
+    if (this.#mode === 3) {
+      const angle = TWOPI * phase;
       return vibratoCentre + vibrato * (Math.cos(angle) - Math.cos(3 * angle) / 27);
     }
     const rise = CHORUS_RISE_FRACTION;

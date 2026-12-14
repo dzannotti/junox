@@ -1,7 +1,7 @@
 const MEAN = 131_070;
 const UNIT_VARIANCE = Math.sqrt(3) / 65_536;
 
-export class Noise {
+export default class Noise {
   #state: number;
 
   constructor(seed: number) {
@@ -16,7 +16,7 @@ export class Noise {
     return (z ^ (z >>> 15)) >>> 0;
   }
 
-  gaussian(): number {
+  render(): number {
     const a = this.next();
     const b = this.next();
     return ((a & 0xffff) + (a >>> 16) + (b & 0xffff) + (b >>> 16) - MEAN) * UNIT_VARIANCE;

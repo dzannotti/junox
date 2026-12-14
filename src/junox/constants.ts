@@ -20,4 +20,4 @@ export const CHORUS_SIDES = [
   { centre: 3.389e-3, sweep: -1.942e-3, vibratoCentre: 3.382e-3, vibrato: 0.163e-3, wet: 1.37 },
 ];
 export const CHORUS_RISE_FRACTION = 0.486;
-export const CHORUS_RATES_HZ = { off: 0.5135, I: 0.5135, II: 0.8633, both: 9.749 };
+export const CHORUS_RATES_HZ = [0.5135, 0.5135, 0.8633, 9.749];
