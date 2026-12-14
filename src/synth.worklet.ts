@@ -15,6 +15,8 @@ export type Message =
 
 class JunoxProcessor extends AudioWorkletProcessor {
   readonly #synth: Junox;
+  #busyMs = 0;
+  #samples = 0;
 
   constructor({ processorOptions }: { processorOptions: { patch: Patch } }) {
     super();
@@ -23,8 +25,18 @@ class JunoxProcessor extends AudioWorkletProcessor {
   }
 
   process(_: Float32Array[][], [[outL, outR]]: Float32Array[][]): boolean {
+    const start = Date.now();
     this.#synth.render(outL, outR);
+    this.#busyMs += Date.now() - start;
+    this.#samples += outL.length;
+    if (this.#samples >= sampleRate) this.#sendLoad();
     return true;
+  }
+
+  #sendLoad(): void {
+    this.port.postMessage((this.#busyMs * sampleRate) / (1000 * this.#samples));
+    this.#busyMs = 0;
+    this.#samples = 0;
   }
 
   #handleMessage(message: Message): void {

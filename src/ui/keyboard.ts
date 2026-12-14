@@ -69,7 +69,8 @@ export function buildKeyboard(
 
 export function playFromComputerKeys({ press, release }: Player, octave: () => number): void {
   const typed = new Map<string, number>();
-  window.addEventListener("keydown", ({ code, repeat, ctrlKey, metaKey, altKey }) => {
+  window.addEventListener("keydown", ({ target, code, repeat, ctrlKey, metaKey, altKey }) => {
+    if (target instanceof HTMLOptionElement) return;
     const position = TYPED_CODES.indexOf(code);
     if (position < 0 || repeat || ctrlKey || metaKey || altKey) return;
     const key = TYPED_BASE + position + 12 * octave();

@@ -111,11 +111,65 @@ section > div {
 #patch :is(option, optgroup) {
   background: #cfdd4d;
   color: var(--lcd-ink);
+  font-family: inherit;
 }
 
-#status {
+@supports (appearance: base-select) {
+  #patch,
+  #patch::picker(select) {
+    appearance: base-select;
+  }
+
+  #patch::picker(select) {
+    max-height: 60vh;
+    padding: 6px 0;
+    border: 2px solid #0c0c0d;
+    border-radius: 4px;
+    background: var(--lcd);
+    box-shadow: 0 12px 30px rgb(0 0 0 / 55%);
+    color: var(--lcd-ink);
+    font-size: 14px;
+    scrollbar-color: var(--lcd-ink) transparent;
+  }
+
+  #patch::picker-icon {
+    content: "▾";
+  }
+
+  #patch :is(option, optgroup) {
+    background: none;
+  }
+
+  #patch option {
+    padding: 5px 14px;
+  }
+
+  #patch option::checkmark {
+    display: none;
+  }
+
+  #patch option:is(:hover, :focus, :checked) {
+    outline: 0;
+    background: var(--lcd-ink);
+    color: var(--lcd);
+  }
+}
+
+#lcd > div > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
   margin: 0 4px;
   font-size: 11px;
+}
+
+#lcd p {
+  margin: 0;
+  text-transform: uppercase;
+}
+
+#load {
+  white-space: nowrap;
 }
 
 #scope {

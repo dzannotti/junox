@@ -201,5 +201,9 @@ export function runApp(audio: Audio, patch: Patch): void {
   context.addEventListener("statechange", () => {
     if (context.state === "running") say("Ready");
   });
+  const load = find("#load", HTMLElement);
+  synth.onLoad((share) => {
+    load.textContent = `CPU ${Math.round(100 * share)}%`;
+  });
   synth.onprocessorerror = () => say("The sound engine stopped. Reload the page");
 }

@@ -12,7 +12,7 @@ A Roland Juno-60 that you can play in the browser, written in TypeScript.
 - Noise, high-pass filter, LFO with delay and manual trigger, bender, and the stereo chorus: I, II, or both together.
 - Arpeggiator with three modes and three ranges, hold, key transpose, tune, and unison.
 - The 112 factory patches, in banks A and B.
-- A scope in the display, sound recording, and links that share a patch.
+- A scope and a CPU meter in the display, sound recording, and links that share a patch.
 
 The sound engine models the circuit of the synthesizer, block by block. It is plain TypeScript with no audio library, and it runs in an AudioWorklet.
 

@@ -12,6 +12,10 @@ export default class SynthWorkletNode extends AudioWorkletNode {
     });
   }
 
+  onLoad(show: (load: number) => void): void {
+    this.port.onmessage = ({ data }: MessageEvent<number>) => show(data);
+  }
+
   noteOn(note: number): void {
     this.#sendMessage({ action: "note-on", note });
   }
