@@ -147,8 +147,7 @@ const PLAY: readonly (readonly Control[])[] = [
     choice("arpeggioRange", "Range", ["1", "2", "3"], TITLED_SLIDE),
     param("arpeggioRate", "Rate", { value: 5 }),
   ],
-  [choice("unison", "Key assign", ["Poly", "Unison"], { colours: ["yellow", "orange"] })],
-  [toggle("hold", "Hold", "white")],
+  [toggle("unison", "Unison", "yellow"), toggle("hold", "Hold", "white")],
   [param("tune", "Tune", { min: -50, max: 50, step: 1 })],
 ];
 
