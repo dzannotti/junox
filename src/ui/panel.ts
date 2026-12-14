@@ -37,6 +37,7 @@ type Control = Fader | Switch | Choice | LfoTrigger;
 
 interface Section {
   readonly name: string;
+  readonly colour: "cream" | "blue" | "red";
   readonly controls: readonly Control[];
 }
 
@@ -66,6 +67,7 @@ const ROWS: readonly (readonly Section[])[] = [
   [
     {
       name: "LFO",
+      colour: "cream",
       controls: [
         param("lfo.frequency", "Rate"),
         param("lfo.delay", "Delay"),
@@ -75,8 +77,11 @@ const ROWS: readonly (readonly Section[])[] = [
     },
     {
       name: "DCO",
+      colour: "blue",
       controls: [
-        choice("dco.range", "Range", ["16′", "8′", "4′"]),
+        choice("dco.range", "Range", ["16′", "8′", "4′"], {
+          colours: ["white", "yellow", "orange"],
+        }),
         param("dco.lfo", "LFO"),
         param("dco.pwm", "PWM"),
         choice("dco.pwmSource", "PWM source", ["LFO", "Man", "Env"], STACKED),
@@ -87,11 +92,12 @@ const ROWS: readonly (readonly Section[])[] = [
         param("dco.noise", "Noise"),
       ],
     },
-    { name: "HPF", controls: [param("hpf", "Freq", { max: 3, step: 1 })] },
+    { name: "HPF", colour: "red", controls: [param("hpf", "Freq", { max: 3, step: 1 })] },
   ],
   [
     {
       name: "VCF",
+      colour: "red",
       controls: [
         param("vcf.frequency", "Freq"),
         param("vcf.resonance", "Res"),
@@ -103,6 +109,7 @@ const ROWS: readonly (readonly Section[])[] = [
     },
     {
       name: "VCA",
+      colour: "red",
       controls: [
         choice("vcaType", "VCA mode", ["Env", "Gate"], STACKED),
         param("vca", "Level", { min: -5, max: 5 }),
@@ -110,6 +117,7 @@ const ROWS: readonly (readonly Section[])[] = [
     },
     {
       name: "ENV",
+      colour: "red",
       controls: [
         param("env.attack", "A"),
         param("env.decay", "D"),
@@ -119,6 +127,7 @@ const ROWS: readonly (readonly Section[])[] = [
     },
     {
       name: "Chorus",
+      colour: "blue",
       controls: [
         choice("chorus", "Chorus mode", ["Off", "I", "II", "I+II"], {
           colours: ["white", "yellow", "orange", "orange"],
@@ -219,8 +228,9 @@ function buildControl(control: Control, turn: Turn<string>, trigger: Trigger): H
   }
 }
 
-function buildSection(name: string, controls: readonly HTMLElement[]): HTMLElement {
+function buildSection(name: string, colour: string, controls: readonly HTMLElement[]): HTMLElement {
   const section = document.createElement("section");
+  section.className = colour;
   const heading = document.createElement("h2");
   heading.textContent = name;
   const row = document.createElement("div");
@@ -237,9 +247,9 @@ export function buildPanel(
   const turnParam: Turn<string> = (id, position) => turn(id as ParamName, position);
   for (const sections of ROWS) {
     const row = document.createElement("div");
-    for (const { name, controls } of sections) {
+    for (const { name, colour, controls } of sections) {
       const elements = controls.map((control) => buildControl(control, turnParam, triggerLfo));
-      row.append(buildSection(name, elements));
+      row.append(buildSection(name, colour, elements));
     }
     panel.append(row);
   }
@@ -249,7 +259,7 @@ export function buildBender(place: HTMLElement, turn: Turn<BenderId>): void {
   const faders = BENDER.map((control) =>
     buildFader(control, (id, value) => turn(id as BenderId, value)),
   );
-  place.prepend(buildSection("Bender", faders));
+  place.prepend(buildSection("Bender", "plain", faders));
 }
 
 export function showPatch(panel: HTMLFormElement, patch: Patch): void {

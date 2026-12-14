@@ -1,15 +1,17 @@
 :root {
   color-scheme: dark;
-  --case: #29292c;
-  --case-dark: #1c1c1f;
+  --case: #1f1f21;
+  --case-dark: #161618;
   --line: #e9e7e0;
-  --text: #dddbd4;
+  --text: #dedccf;
   --quiet: #918f8a;
-  --red: #b3120f;
+  --red: #a51d12;
+  --blue: #2c46a0;
+  --cream: #dedccb;
   --lcd: #c0cf35;
   --lcd-ink: #2b3008;
   --fader: 136px;
-  --cap: 18px;
+  --cap: 16px;
 }
 
 * {
@@ -54,7 +56,7 @@ body {
         transparent 18px
       )
       right / 18px 100% no-repeat,
-    repeating-linear-gradient(91deg, #6b3d22 0 3px, #7a4729 5px, #633820 9px);
+    repeating-linear-gradient(91deg, #63322a 0 3px, #733c30 5px, #592b23 9px);
   box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
 }
 
@@ -185,27 +187,63 @@ button[aria-pressed="true"] {
 
 #panel > div {
   flex: 1 0 100%;
+  gap: 4px 3px;
+}
+
+#panel {
+  gap: 4px;
 }
 
 section {
+  --band: var(--red);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  border-bottom: 6px solid var(--red);
 }
 
-section + section {
-  border-left: 1px solid var(--line);
+section.cream {
+  --band: var(--cream);
+}
+
+section.blue {
+  --band: var(--blue);
+}
+
+section:not(.plain)::after {
+  content: "";
+  height: 6px;
+  background: var(--band);
+}
+
+section + section > div {
+  position: relative;
+}
+
+section + section > div::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px -2px;
+  width: 1px;
+  background: var(--line);
 }
 
 h2 {
   margin: 0;
   padding: 6px;
-  background: var(--red);
+  background: var(--band);
   color: #fff;
   font-size: 13px;
   text-align: center;
   text-transform: uppercase;
+}
+
+.cream h2 {
+  color: #1c1c1e;
+}
+
+.plain h2 {
+  background: none;
+  color: var(--text);
 }
 
 .fader,
@@ -247,7 +285,7 @@ h2 {
   height: var(--cap);
   appearance: none;
   border-radius: 2px;
-  background: linear-gradient(#3b3b3f, #111 42%, #fff 42% 56%, #111 56%, #050505);
+  background: linear-gradient(#2a2a2c, #6f6f70 34%, #f4f3ee 40% 58%, #77777a 64%, #0c0c0d);
   box-shadow: 0 3px 5px rgb(0 0 0 / 60%);
 }
 
@@ -256,13 +294,12 @@ h2 {
   height: var(--cap);
   border: 0;
   border-radius: 2px;
-  background: linear-gradient(#3b3b3f, #111 42%, #fff 42% 56%, #111 56%, #050505);
+  background: linear-gradient(#2a2a2c, #6f6f70 34%, #f4f3ee 40% 58%, #77777a 64%, #0c0c0d);
   box-shadow: 0 3px 5px rgb(0 0 0 / 60%);
 }
 
 fieldset {
   display: flex;
-  gap: 6px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -276,21 +313,25 @@ fieldset {
   cursor: pointer;
 }
 
+fieldset:not(.stacked) .button {
+  width: 35px;
+}
+
 section > div > .button,
 fieldset:not(.stacked) {
   margin-top: 44px;
 }
 
 .white {
-  --face: #f7f6ef;
+  --face: #e4e1d0;
 }
 
 .yellow {
-  --face: #fbe75f;
+  --face: #dcc85c;
 }
 
 .orange {
-  --face: #f58f4b;
+  --face: #e2923a;
 }
 
 .button input {
@@ -368,7 +409,6 @@ fieldset:not(.stacked) {
 
 #bed section {
   flex: none;
-  border-bottom: 0;
   background: var(--case);
 }
 
@@ -461,8 +501,8 @@ footer a {
     max-width: 100%;
   }
 
-  section + section {
-    border-left: 0;
+  section + section > div::before {
+    display: none;
   }
 
   section > div {
