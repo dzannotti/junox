@@ -1,29 +1,31 @@
 {
   "name": "junox",
   "version": "1.0.0",
+  "private": true,
   "description": "A Juno-60 for the browser, in TypeScript",
   "license": "GPL-3.0-only",
-  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "biome check .",
-    "check": "tsc && biome check . && vitest run"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@types/audioworklet": "^0.0.103",
-    "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "lint": "oxlint --deny-warnings && oxfmt --check",
+    "check": "tsc && npm run lint && vitest run",
+    "format": "oxfmt"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",
     "@fontsource/orbitron": "^5.3.1",
     "@fontsource/righteous": "^5.3.1"
+  },
+  "devDependencies": {
+    "@types/audioworklet": "^0.0.103",
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -37,7 +37,7 @@ export function buildKeyboard(
     noteOff(key);
   };
   const releaseAll = (): void => {
-    for (const key of [...held]) release(key);
+    for (const key of held) release(key);
   };
 
   const pointers = new Map<number, number | undefined>();

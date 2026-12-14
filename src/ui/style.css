@@ -39,21 +39,21 @@ body {
   border-radius: 6px;
   background:
     linear-gradient(
-      90deg,
-      rgb(0 0 0 / 35%),
-      transparent 8px 10px,
-      rgb(0 0 0 / 45%) 18px,
-      transparent 18px
-    )
-    left / 18px 100% no-repeat,
+        90deg,
+        rgb(0 0 0 / 35%),
+        transparent 8px 10px,
+        rgb(0 0 0 / 45%) 18px,
+        transparent 18px
+      )
+      left / 18px 100% no-repeat,
     linear-gradient(
-      270deg,
-      rgb(0 0 0 / 35%),
-      transparent 8px 10px,
-      rgb(0 0 0 / 45%) 18px,
-      transparent 18px
-    )
-    right / 18px 100% no-repeat,
+        270deg,
+        rgb(0 0 0 / 35%),
+        transparent 8px 10px,
+        rgb(0 0 0 / 45%) 18px,
+        transparent 18px
+      )
+      right / 18px 100% no-repeat,
     repeating-linear-gradient(91deg, #6b3d22 0 3px, #7a4729 5px, #633820 9px);
   box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
 }
@@ -233,13 +233,13 @@ h2 {
   background:
     linear-gradient(#000, #000) center / 6px 100% no-repeat,
     repeating-linear-gradient(
-      transparent 0 calc((var(--fader) - var(--cap)) / var(--marks) - 1px),
-      rgb(233 231 224 / 55%) 0 calc((var(--fader) - var(--cap)) / var(--marks))
-    )
-    0 calc(var(--cap) / 2) / 100% calc(var(--fader) - var(--cap)) no-repeat,
+        transparent 0 calc((var(--fader) - var(--cap)) / var(--marks) - 1px),
+        rgb(233 231 224 / 55%) 0 calc((var(--fader) - var(--cap)) / var(--marks))
+      )
+      0 calc(var(--cap) / 2) / 100% calc(var(--fader) - var(--cap)) no-repeat,
     linear-gradient(var(--line), var(--line)) 0 calc(var(--cap) / 2 - 1px) / 100% 2px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 calc(100% - var(--cap) / 2 + 1px) / 100% 2px
-    no-repeat;
+      no-repeat;
 }
 
 .fader input::-webkit-slider-thumb {

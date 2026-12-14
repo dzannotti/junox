@@ -17,11 +17,11 @@ The sound engine models the circuit of the synthesizer, block by block. It is pl
 
 ## Play
 
-| Input | How |
-|---|---|
-| MIDI keyboard | Connect it, then click **MIDI** and allow access. Notes and pitch bend work on all channels. |
+| Input             | How                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| MIDI keyboard     | Connect it, then click **MIDI** and allow access. Notes and pitch bend work on all channels.          |
 | Computer keyboard | `A` to `;` are the white keys from middle C. The row above has the black keys. **Octave** moves them. |
-| Mouse or touch | Click the keys, or slide over them. |
+| Mouse or touch    | Click the keys, or slide over them.                                                                   |
 
 Web MIDI needs a browser that supports it, such as Chrome, Edge or Firefox. If a note stays on, click **Panic**.
 
@@ -34,23 +34,24 @@ npm install
 npm run dev
 ```
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start the development server |
-| `npm run check` | Run the type check, the linter and the tests |
-| `npm run build` | Build the page into `dist` |
+| Command          | Purpose                                      |
+| ---------------- | -------------------------------------------- |
+| `npm run dev`    | Start the development server                 |
+| `npm run check`  | Run the type check, the linter and the tests |
+| `npm run format` | Format the code                              |
+| `npm run build`  | Build the page into `dist`                   |
 
 Each pull request runs the checks. Each merge to `master` also publishes the page to GitHub Pages.
 
 ## Code
 
-| Path | Content |
-|---|---|
-| `src/junox` | The synthesizer, one file for each circuit block. It does not use the browser, so the tests run it in Node. |
-| `src/ui` | The panel, the keyboard, the scope and MIDI |
-| `src/synth.worklet.ts` | Runs the synthesizer on the audio thread |
-| `src/synth.node.ts` | Sends notes and panel changes to the worklet |
-| `src/audio.ts` | Starts the audio, and records it |
+| Path                   | Content                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/junox`            | The synthesizer, one file for each circuit block. It does not use the browser, so the tests run it in Node. |
+| `src/ui`               | The panel, the keyboard, the scope and MIDI                                                                 |
+| `src/synth.worklet.ts` | Runs the synthesizer on the audio thread                                                                    |
+| `src/synth.node.ts`    | Sends notes and panel changes to the worklet                                                                |
+| `src/audio.ts`         | Starts the audio, and records it                                                                            |
 
 `Junox` in `junox.ts` owns the six voices and the parts that they share. For each sample it calls `tick()`, which moves the control signals, and then `render()` on each block:
 

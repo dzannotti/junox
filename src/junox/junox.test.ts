@@ -295,7 +295,7 @@ test("chorus I sweeps the two sides apart, and off leaves them equal", () => {
 
 test("the multiplexer refreshes every slot once in each 0.797 ms frame", () => {
   const mux = new Multiplexer(RATE);
-  const counts = new Array<number>(MUX_SLOTS).fill(0);
+  const counts = Array.from({ length: MUX_SLOTS }, () => 0);
   for (let i = 0; i < Math.floor(RATE * 0.797e-3 * 1000); i++) {
     const slot = mux.tick();
     if (slot !== undefined) counts[slot]++;
