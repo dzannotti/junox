@@ -1,5 +1,5 @@
 import type { ParamName, Patch } from "../junox/patches.ts";
-import { PARAM_NAMES, positionOf } from "./controls.ts";
+import { PARAM_NAMES, type PlayName, positionOf } from "./controls.ts";
 
 interface Fader {
   readonly kind: "fader";
@@ -14,18 +14,19 @@ interface Fader {
 
 interface Switch {
   readonly kind: "switch";
-  readonly id: ParamName;
+  readonly id: string;
   readonly name: string;
   readonly colour: string;
 }
 
 interface Choice {
   readonly kind: "choice";
-  readonly id: ParamName;
+  readonly id: string;
   readonly name: string;
   readonly options: readonly string[];
   readonly colours?: readonly string[];
-  readonly isStacked?: boolean;
+  readonly hasSlide?: boolean;
+  readonly hasTitle?: boolean;
 }
 
 interface LfoTrigger {
@@ -44,10 +45,10 @@ interface Section {
 const fader = <Id extends string>(id: Id, name: string, extra: Partial<Fader> = {}) =>
   ({ kind: "fader", value: 0, min: 0, max: 10, step: 0.1, ...extra, id, name }) as const;
 
-const param = (id: ParamName, name: string, extra?: Partial<Fader>): Fader =>
+const param = (id: ParamName | PlayName, name: string, extra?: Partial<Fader>): Fader =>
   fader(id, name, extra);
 
-const toggle = (id: ParamName, name: string, colour: string): Switch => ({
+const toggle = (id: ParamName | PlayName, name: string, colour: string): Switch => ({
   kind: "switch",
   id,
   name,
@@ -55,13 +56,13 @@ const toggle = (id: ParamName, name: string, colour: string): Switch => ({
 });
 
 const choice = (
-  id: ParamName,
+  id: ParamName | PlayName,
   name: string,
   options: readonly string[],
   extra: Partial<Choice> = {},
 ): Choice => ({ kind: "choice", id, name, options, ...extra });
 
-const STACKED = { isStacked: true };
+const SLIDE = { hasSlide: true };
 
 const ROWS: readonly (readonly Section[])[] = [
   [
@@ -71,7 +72,7 @@ const ROWS: readonly (readonly Section[])[] = [
       controls: [
         param("lfo.frequency", "Rate"),
         param("lfo.delay", "Delay"),
-        choice("lfo.autoTrigger", "LFO trigger mode", ["Auto", "Man"], STACKED),
+        choice("lfo.autoTrigger", "LFO trigger mode", ["Auto", "Man"], SLIDE),
         { kind: "lfoTrigger", name: "Trg" },
       ],
     },
@@ -84,7 +85,7 @@ const ROWS: readonly (readonly Section[])[] = [
         }),
         param("dco.lfo", "LFO"),
         param("dco.pwm", "PWM"),
-        choice("dco.pwmSource", "PWM source", ["LFO", "Man", "Env"], STACKED),
+        choice("dco.pwmSource", "PWM source", ["LFO", "Man", "Env"], SLIDE),
         toggle("dco.pulse", "Pulse", "white"),
         toggle("dco.saw", "Saw", "yellow"),
         toggle("dco.sub", "Sub", "orange"),
@@ -101,7 +102,7 @@ const ROWS: readonly (readonly Section[])[] = [
       controls: [
         param("vcf.frequency", "Freq"),
         param("vcf.resonance", "Res"),
-        choice("vcf.modPositive", "Envelope polarity", ["+", "−"], STACKED),
+        choice("vcf.modPositive", "Envelope polarity", ["+", "−"], SLIDE),
         param("vcf.envMod", "Env"),
         param("vcf.lfoMod", "LFO"),
         param("vcf.keyMod", "Kybd"),
@@ -111,7 +112,7 @@ const ROWS: readonly (readonly Section[])[] = [
       name: "VCA",
       colour: "red",
       controls: [
-        choice("vcaType", "VCA mode", ["Env", "Gate"], STACKED),
+        choice("vcaType", "VCA mode", ["Env", "Gate"], SLIDE),
         param("vca", "Level", { min: -5, max: 5 }),
       ],
     },
@@ -135,6 +136,20 @@ const ROWS: readonly (readonly Section[])[] = [
       ],
     },
   ],
+];
+
+const TITLED_SLIDE = { hasSlide: true, hasTitle: true };
+
+const PLAY: readonly (readonly Control[])[] = [
+  [
+    toggle("arpeggio", "Arpeggio", "orange"),
+    choice("arpeggioMode", "Mode", ["Up", "Up/Down", "Down"], TITLED_SLIDE),
+    choice("arpeggioRange", "Range", ["1", "2", "3"], TITLED_SLIDE),
+    param("arpeggioRate", "Rate", { value: 5 }),
+  ],
+  [choice("unison", "Key assign", ["Poly", "Unison"], { colours: ["yellow", "orange"] })],
+  [toggle("hold", "Hold", "white")],
+  [param("tune", "Tune", { min: -50, max: 50, step: 1 })],
 ];
 
 const BENDER = [
@@ -185,10 +200,15 @@ function buildButton(
 }
 
 function buildChoice(control: Choice, turn: Turn<string>): HTMLElement {
-  const { id, name, options, colours, isStacked } = control;
+  const { id, name, options, colours, hasSlide, hasTitle } = control;
   const group = document.createElement("fieldset");
   group.ariaLabel = name;
-  group.classList.toggle("stacked", isStacked === true);
+  group.classList.toggle("slide", hasSlide === true);
+  if (hasTitle) {
+    const title = document.createElement("legend");
+    title.textContent = name;
+    group.append(title);
+  }
   for (const [position, option] of options.entries()) {
     const field = { type: "radio", name: id, value: `${position}` };
     const [button, input] = buildButton(option, colours?.[position], field);
@@ -252,6 +272,26 @@ export function buildPanel(
       row.append(buildSection(name, colour, elements));
     }
     panel.append(row);
+  }
+}
+
+export function buildPlay(place: HTMLElement, turn: Turn<PlayName>): void {
+  const sections = PLAY.map((controls) => {
+    const section = document.createElement("div");
+    section.append(
+      ...controls.map((control) =>
+        buildControl(
+          control,
+          (id, position) => turn(id as PlayName, position),
+          () => undefined,
+        ),
+      ),
+    );
+    return section;
+  });
+  place.prepend(...sections);
+  for (const first of place.querySelectorAll('[type="radio"][value="0"]')) {
+    if (first instanceof HTMLInputElement) first.checked = true;
   }
 }
 

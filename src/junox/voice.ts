@@ -69,6 +69,8 @@ export default class Voice {
   #gain = 0;
   #targetGain = 0;
   #isSilent = true;
+  #isWaiting = false;
+  #transpose = 0;
 
   constructor({ patch, sampleRate: outputRate, seed }: VoiceOptions) {
     const sampleRate = outputRate * FACTOR;
@@ -92,8 +94,20 @@ export default class Voice {
     this.#gate.noteOn();
   }
 
+  noteOnInTurn(note: number): void {
+    this.note = note;
+    this.isHeld = true;
+    this.#isWaiting = true;
+  }
+
+  setTranspose(transpose: number): void {
+    this.#transpose = transpose;
+    this.#tune();
+  }
+
   noteOff(): void {
     this.isHeld = false;
+    this.#isWaiting = false;
     this.#env.noteOff();
     this.#gate.noteOff();
   }
@@ -105,6 +119,7 @@ export default class Voice {
   }
 
   tick(shared: Shared, isRefreshed: boolean): void {
+    if (isRefreshed && this.#isWaiting) this.#takeTurn();
     this.#env.tick();
     this.#gate.tick();
     this.#dco.tick(shared.clock / this.#divisor / this.#sampleRate);
@@ -132,9 +147,17 @@ export default class Voice {
     this.#gain = this.#targetGain;
   }
 
+  #takeTurn(): void {
+    this.#isWaiting = false;
+    this.#tune();
+    this.#dco.restart();
+    this.#env.noteOn();
+    this.#gate.noteOn();
+  }
+
   #tune(): void {
     if (this.note === undefined) return;
-    this.#pitch = this.note + 12 * Math.log2(this.#patch.dco.range);
+    this.#pitch = this.note + this.#transpose + 12 * Math.log2(this.#patch.dco.range);
     this.#divisor = divisorOf(this.#pitch);
   }
 

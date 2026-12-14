@@ -10,6 +10,7 @@ import {
 import Decimator, { FACTOR } from "./decimator.ts";
 import { stepFor } from "./envelope.ts";
 import HighPassFilter from "./hpf.ts";
+import KeyAssigner, { DEFAULT_PERFORMANCE, type Performance } from "./keyassigner.ts";
 import LFO from "./lfo.ts";
 import Noise from "./noise.ts";
 import OnePoleFilter from "./onepolefilter.ts";
@@ -101,6 +102,7 @@ export default class Junox {
   patch: Patch;
   readonly #sampleRate: number;
   readonly #voices: readonly Voice[];
+  readonly #keys: KeyAssigner;
   readonly #lfo: LFO;
   readonly #mux: Multiplexer;
   readonly #noise: Noise;
@@ -135,6 +137,7 @@ export default class Junox {
   #panelClock = 0;
   #nextVoice = 0;
   #bendCents = 0;
+  #performance = DEFAULT_PERFORMANCE;
   #isLfoTriggered = false;
 
   constructor(options: JunoxOptions) {
@@ -150,6 +153,11 @@ export default class Junox {
       { length: polyphony },
       () => new Voice({ patch, sampleRate, seed: seeds.next() }),
     );
+    this.#keys = new KeyAssigner({
+      sampleRate,
+      onStart: (note) => this.#start(note),
+      onStop: (note) => this.#stop(note),
+    });
     this.#lfo = new LFO({ phase: options.lfoPhase, sampleRate });
     this.#mux = new Multiplexer(sampleRate);
     this.#noise = new Noise(seeds.next());
@@ -178,20 +186,17 @@ export default class Junox {
   }
 
   noteOn(note: number): void {
-    const isFirst = !this.#voices.some(({ isHeld }) => isHeld);
-    if (isFirst && this.patch.lfo.autoTrigger) this.#lfo.trigger();
-    let index = this.#voices.findIndex((voice) => voice.note === note);
-    if (index < 0) {
-      index = this.#freeVoice();
-      this.#nextVoice = (index + 1) % this.#voices.length;
-    }
-    this.#voices[index].noteOn(note);
+    this.#keys.press(note);
   }
 
   noteOff(note: number): void {
-    for (const voice of this.#voices) {
-      if (voice.note === note && voice.isHeld) voice.noteOff();
-    }
+    this.#keys.release(note);
+  }
+
+  setPerformance(performance: Performance): void {
+    this.#performance = performance;
+    this.#keys.setPerformance(performance);
+    for (const voice of this.#voices) voice.setTranspose(performance.transpose);
   }
 
   lfoTrigger(): void {
@@ -229,6 +234,7 @@ export default class Junox {
   }
 
   panic(): void {
+    this.#keys.clear();
     for (const voice of this.#voices) voice.noteOff();
   }
 
@@ -249,12 +255,15 @@ export default class Junox {
 
   #tick(): void {
     this.#scanPanel();
+    this.#keys.tick();
     const { dco, vcf, lfo } = this.#scanned;
     const shared = this.#shared;
     this.#lfo.render(lfo.autoTrigger || this.#isLfoTriggered);
     const depth = voltsToDepth(this.#lfoLevel.render(codeToVolts(dco.lfo)));
     const reach = this.#lfo.pitch > 0 ? PITCH_LFO_UP_CENTS : PITCH_LFO_DOWN_CENTS;
-    const cents = this.#pitch.render(depth * this.#lfo.pitch * reach + this.#bendCents);
+    const cents =
+      this.#pitch.render(depth * this.#lfo.pitch * reach + this.#bendCents) +
+      this.#performance.tune;
 
     shared.clock = MASTER_CLOCK_HZ * 2 ** (cents / 1200);
     shared.ramp = 2 ** ((RAMP_OCTAVES_PER_OCTAVE * cents) / 1200);
@@ -286,6 +295,27 @@ export default class Junox {
     for (let i = 0; i < FACTOR; i++) {
       const white = this.#noiseGain * this.#noise.render();
       noise[i] = level * this.#noiseHigh.render(this.#noiseLow.render(white));
+    }
+  }
+
+  #start(note: number): void {
+    const isFirst = !this.#voices.some(({ isHeld }) => isHeld);
+    if (isFirst && this.patch.lfo.autoTrigger) this.#lfo.trigger();
+    if (this.#performance.unison) {
+      for (const voice of this.#voices) voice.noteOnInTurn(note);
+      return;
+    }
+    let index = this.#voices.findIndex((voice) => voice.note === note);
+    if (index < 0) {
+      index = this.#freeVoice();
+      this.#nextVoice = (index + 1) % this.#voices.length;
+    }
+    this.#voices[index].noteOn(note);
+  }
+
+  #stop(note: number): void {
+    for (const voice of this.#voices) {
+      if (voice.note === note && voice.isHeld) voice.noteOff();
     }
   }
 

@@ -26,22 +26,31 @@
           <label
             >Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.25"
           /></label>
-          <button id="midi" type="button" aria-pressed="false">MIDI</button>
-          <button id="panic" type="button">Panic</button>
-          <button id="record" type="button" aria-pressed="false">Record</button>
+          <button id="midi" type="button" class="button white" aria-pressed="false">MIDI</button>
+          <button id="panic" type="button" class="button yellow">Panic</button>
+          <button id="record" type="button" class="button orange" aria-pressed="false">
+            Record
+          </button>
         </div>
       </header>
       <form id="panel"></form>
+      <div id="play">
+        <div>
+          <button id="transpose" type="button" class="button white" aria-pressed="false">
+            Transpose
+          </button>
+        </div>
+        <div id="shift">
+          <span>Octave</span>
+          <div id="octave" role="img"><i></i><i></i><i></i><i></i><i></i></div>
+          <button id="octave-down" type="button" aria-label="Octave down">−</button>
+          <button id="octave-up" type="button" aria-label="Octave up">+</button>
+        </div>
+        <div>
+          <button id="share" type="button" class="button yellow">Share patch</button>
+        </div>
+      </div>
       <div id="bed">
-        <section id="shift" class="plain">
-          <h2>Octave</h2>
-          <div>
-            <div id="octave" class="wide" role="img"><i></i><i></i><i></i><i></i><i></i></div>
-            <button id="octave-down" type="button" aria-label="Octave down">&lt;</button>
-            <button id="octave-up" type="button" aria-label="Octave up">&gt;</button>
-            <button id="share" type="button" class="wide">Share patch</button>
-          </div>
-        </section>
         <div id="keyboard"></div>
       </div>
     </main>

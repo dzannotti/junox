@@ -1,3 +1,6 @@
+export const LOWEST_KEY = 36;
+export const HIGHEST_KEY = 96;
+
 export const MASTER_CLOCK_HZ = 1_892_985;
 
 export const BEND_UP_CENTS = 758;

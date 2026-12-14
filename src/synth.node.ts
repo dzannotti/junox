@@ -1,4 +1,5 @@
 import type { Bend } from "./junox/junox.ts";
+import type { Performance } from "./junox/keyassigner.ts";
 import type { ParamName, ParamValue, Patch } from "./junox/patches.ts";
 import type { Message } from "./synth.worklet.ts";
 
@@ -29,6 +30,10 @@ export default class SynthWorkletNode extends AudioWorkletNode {
 
   setBend(bend: Bend): void {
     this.#sendMessage({ action: "set-bend", bend });
+  }
+
+  setPerformance(performance: Performance): void {
+    this.#sendMessage({ action: "set-performance", performance });
   }
 
   lfoTrigger(): void {

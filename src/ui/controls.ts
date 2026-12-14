@@ -1,4 +1,5 @@
 import * as params from "../junox/params.ts";
+import type { Performance } from "../junox/keyassigner.ts";
 import type { ParamName, ParamValue, Patch } from "../junox/patches.ts";
 
 interface Control {
@@ -44,6 +45,21 @@ export const CONTROLS: Readonly<Record<ParamName, Control>> = {
   "env.release": slider(params.sliderToDecay),
   chorus: choice(0, 1, 2, 3),
 };
+
+export type PlayName = Exclude<keyof Performance, "transpose">;
+
+const ARPEGGIO_MODES = ["up", "upDown", "down"] as const;
+
+export const PLAY_CONTROLS: Readonly<Record<PlayName, (position: number) => Partial<Performance>>> =
+  {
+    hold: (position) => ({ hold: position === 1 }),
+    unison: (position) => ({ unison: position === 1 }),
+    tune: (position) => ({ tune: position }),
+    arpeggio: (position) => ({ arpeggio: position === 1 }),
+    arpeggioMode: (position) => ({ arpeggioMode: ARPEGGIO_MODES[position] }),
+    arpeggioRange: (position) => ({ arpeggioRange: position + 1 }),
+    arpeggioRate: (position) => ({ arpeggioRate: position }),
+  };
 
 export const PARAM_NAMES = Object.keys(CONTROLS) as ParamName[];
 

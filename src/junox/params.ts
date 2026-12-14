@@ -66,6 +66,9 @@ const DECAY_S = 5.36;
 const FASTEST_LFO_HZ = 22.1;
 const LFO_JUNCTION_VOLTS = 0.735;
 const LFO_KNEE_VOLTS = 0.18;
+const ARPEGGIO_POT_OHMS = 1e6;
+const ARPEGGIO_FOOT_OHMS = 33e3;
+const ARPEGGIO_FARADS = 0.47e-6;
 const TAPER_HALF_WAY = 0.18;
 
 const LFO_HOLD_S: Points = [
@@ -87,6 +90,11 @@ export const codeToVolts = (code: number): number => (REFERENCE_VOLTS * code) / 
 
 export const voltsToDepth = (v: number): number =>
   Math.max(0, (v - JUNCTION_VOLTS) / (REFERENCE_VOLTS - JUNCTION_VOLTS));
+
+export function sliderToArpeggioRate(slider: number): number {
+  const ohms = ARPEGGIO_FOOT_OHMS + ARPEGGIO_POT_OHMS * sliderToBend(10 - slider);
+  return 1 / (1.326 * ohms * ARPEGGIO_FARADS);
+}
 
 export const sliderToBend = (slider: number): number =>
   (clamp(slider, 0, 10) / 10) ** -Math.log2(TAPER_HALF_WAY);

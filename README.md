@@ -10,6 +10,7 @@ A Roland Juno-60 that you can play in the browser, written in TypeScript.
 
 - Six voices. Each one has a DCO with saw, pulse and sub oscillator, a four-pole resonant filter, and an envelope.
 - Noise, high-pass filter, LFO with delay and manual trigger, bender, and the stereo chorus: I, II, or both together.
+- Arpeggiator with three modes and three ranges, hold, key transpose, tune, and unison.
 - The 112 factory patches, in banks A and B.
 - A scope in the display, sound recording, and links that share a patch.
 
@@ -22,6 +23,8 @@ The sound engine models the circuit of the synthesizer, block by block. It is pl
 | MIDI keyboard     | Connect it, then click **MIDI** and allow access. Notes and pitch bend work on all channels.          |
 | Computer keyboard | `A` to `;` are the white keys from middle C. The row above has the black keys. **Octave** moves them. |
 | Mouse or touch    | Click the keys, or slide over them.                                                                   |
+
+To transpose, click **Transpose**, then press the key to play in. C returns to the normal key.
 
 Web MIDI needs a browser that supports it, such as Chrome, Edge or Firefox. If a note stays on, click **Panic**.
 
@@ -53,7 +56,7 @@ Each pull request runs the checks. Each merge to `master` also publishes the pag
 | `src/synth.node.ts`    | Sends notes and panel changes to the worklet                                                                |
 | `src/audio.ts`         | Starts the audio, and records it                                                                            |
 
-`Junox` in `junox.ts` owns the six voices and the parts that they share. For each sample it calls `tick()`, which moves the control signals, and then `render()` on each block:
+`KeyAssigner` in `keyassigner.ts` decides which notes sound: it handles hold, unison and the arpeggiator. `Junox` in `junox.ts` owns the six voices and the parts that they share. For each sample it calls `tick()`, which moves the control signals, and then `render()` on each block:
 
 ```
 Voice (six times):  DCO -> VCF -> VCA, with the envelopes

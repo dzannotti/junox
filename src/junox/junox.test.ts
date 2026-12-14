@@ -1,13 +1,22 @@
 import { expect, test } from "vitest";
+import { arpeggioPattern } from "./arpeggiator.ts";
 import Chorus, { CELLS, DelayLine, INPUT_FILTER, InputFilter, OUTPUT_FILTER } from "./chorus.ts";
 import DCO, { type Mix, smoothStep } from "./dco.ts";
 import { decimationTaps, FACTOR } from "./decimator.ts";
 import { divisorOf } from "./divider.ts";
 import ADSREnvelope, { ATTACK_TARGET } from "./envelope.ts";
 import Junox, { MUX_SLOTS, Multiplexer } from "./junox.ts";
+import KeyAssigner, { DEFAULT_PERFORMANCE, type Performance } from "./keyassigner.ts";
 import LFO from "./lfo.ts";
 import Noise from "./noise.ts";
-import { codeToAttack, codeToDecay, paramToPWM, sliderToAttack, sliderToDecay } from "./params.ts";
+import {
+  codeToAttack,
+  codeToDecay,
+  paramToPWM,
+  sliderToArpeggioRate,
+  sliderToAttack,
+  sliderToDecay,
+} from "./params.ts";
 import patches, { type Patch, setParam } from "./patches.ts";
 import { fastTanh } from "./utils.ts";
 import VCF from "./vcf.ts";
@@ -376,6 +385,113 @@ test("six keys sound together, and a seventh takes over a voice", () => {
   for (const note of [52, 55, 59, 62, 65, 69]) synth.noteOff(note);
   play(synth, 0.5);
   expect(peakOf(play(synth, 0.1)[0])).toBeLessThan(0.01);
+});
+
+test("the arpeggio patterns follow the owner's manual", () => {
+  const chord = [67, 60, 64];
+  expect(arpeggioPattern(chord, "up", 1)).toEqual([60, 64, 67]);
+  expect(arpeggioPattern(chord, "up", 2)).toEqual([60, 64, 67, 72, 76, 79]);
+  expect(arpeggioPattern(chord, "upDown", 1)).toEqual([60, 64, 67, 64]);
+  expect(arpeggioPattern(chord, "down", 2)).toEqual([79, 76, 72, 67, 64, 60]);
+  expect(arpeggioPattern([80], "up", 3)).toEqual([80, 92, 92]);
+});
+
+test("the arpeggio rate covers the specified 1.5 to 50 steps in a second", () => {
+  expect(sliderToArpeggioRate(0)).toBeCloseTo(1.5, 0);
+  expect(Math.abs(sliderToArpeggioRate(10) - 50)).toBeLessThan(2);
+});
+
+function assignKeys() {
+  const sounding = new Set<number>();
+  const started: number[] = [];
+  const keys = new KeyAssigner({
+    sampleRate: RATE,
+    onStart: (note) => {
+      sounding.add(note);
+      started.push(note);
+    },
+    onStop: (note) => sounding.delete(note),
+  });
+  const set = (change: Partial<Performance>): void =>
+    keys.setPerformance({ ...DEFAULT_PERFORMANCE, ...change });
+  const run = (seconds: number): void => {
+    for (let i = 0; i < seconds * RATE; i++) keys.tick();
+  };
+  return { keys, set, run, started, sounding: () => [...sounding] };
+}
+
+test("the arpeggio starts with the key, plays one note at a time, and stops with the key", () => {
+  const { keys, set, run, started, sounding } = assignKeys();
+  set({ arpeggio: true });
+  run(0.3);
+  for (const key of [60, 64]) keys.press(key);
+  run(0.001);
+  expect(sounding()).toEqual([60]);
+  run(3.4 / sliderToArpeggioRate(5));
+  expect(started).toEqual([60, 64, 60, 64]);
+  expect(sounding()).toEqual([64]);
+  for (const key of [60, 64]) keys.release(key);
+  expect(sounding()).toEqual([]);
+});
+
+test("hold keeps the released keys until it is switched off", () => {
+  const { keys, set, sounding } = assignKeys();
+  set({ hold: true });
+  for (const key of [60, 64]) keys.press(key);
+  keys.release(60);
+  expect(sounding()).toEqual([60, 64]);
+  set({ hold: false });
+  expect(sounding()).toEqual([64]);
+});
+
+test("no note stays on when the arpeggio or unison is switched during a chord", () => {
+  for (const change of [{ arpeggio: true }, { unison: true }, { arpeggio: true, hold: true }]) {
+    const { keys, set, run, sounding } = assignKeys();
+    for (const key of [60, 64, 67]) keys.press(key);
+    set(change);
+    run(1);
+    set({});
+    expect(sounding()).toEqual([60, 64, 67]);
+    for (const key of [60, 64, 67]) keys.release(key);
+    expect(sounding()).toEqual([]);
+  }
+});
+
+test("unison plays the newest key and returns to the key before it", () => {
+  const { keys, set, started } = assignKeys();
+  set({ unison: true });
+  for (const key of [60, 64]) keys.press(key);
+  keys.release(64);
+  expect(started).toEqual([60, 64, 60]);
+});
+
+test("unison stacks the six voices on one pitch", () => {
+  const peak = (unison: boolean): number => {
+    const synth = new Junox({ patch: steadySaw, sampleRate: RATE, hasHiss: false });
+    synth.setPerformance({ ...DEFAULT_PERFORMANCE, unison });
+    synth.noteOn(57);
+    play(synth, 1);
+    const [left] = play(synth, 0.1);
+    expect(dominantHz(left, RATE)).toBeCloseTo(220, -1);
+    synth.noteOff(57);
+    play(synth, 1);
+    expect(peakOf(play(synth, 0.1)[0])).toBeLessThan(0.01);
+    return peakOf(left);
+  };
+  expect(peak(true) / peak(false)).toBeGreaterThan(3);
+});
+
+test("transpose and tune move a note that already sounds", () => {
+  const synth = new Junox({ patch: steadySaw, sampleRate: RATE });
+  synth.noteOn(57);
+  const pitch = (change: Partial<Performance>): number => {
+    synth.setPerformance({ ...DEFAULT_PERFORMANCE, ...change });
+    play(synth, 0.5);
+    return dominantHz(play(synth, 0.1)[0], RATE);
+  };
+  const normal = pitch({});
+  expect(pitch({ transpose: 7 }) / normal).toBeCloseTo(1.5, 1);
+  expect(pitch({ tune: 50 })).toBeGreaterThan(normal * 1.02);
 });
 
 test("every factory patch sounds and stays in range", { timeout: 120_000 }, () => {

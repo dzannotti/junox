@@ -1,15 +1,18 @@
 import { type Audio, recordSound } from "../audio.ts";
+import { HIGHEST_KEY } from "../junox/constants.ts";
 import type { Bend } from "../junox/junox.ts";
+import { DEFAULT_PERFORMANCE, type Performance } from "../junox/keyassigner.ts";
 import patches, { type Patch, setParam } from "../junox/patches.ts";
 import { clamp } from "../junox/utils.ts";
-import { CONTROLS } from "./controls.ts";
+import { CONTROLS, PLAY_CONTROLS } from "./controls.ts";
 import { buildKeyboard, type Player, playFromComputerKeys } from "./keyboard.ts";
 import { connectMidi, isMidiAllowed } from "./midi.ts";
-import { buildBender, buildPanel, showPatch } from "./panel.ts";
+import { buildBender, buildPanel, buildPlay, showPatch } from "./panel.ts";
 import { runScope } from "./scope.ts";
 import { encodePatch, SHARED } from "./share.ts";
 
 const HIGHEST_OCTAVE = 2;
+const NOTE_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
 const VOLUME_GLIDE_S = 0.01;
 
 export function find<T extends Element>(selector: string, type: new () => T): T {
@@ -39,6 +42,35 @@ function runOctave(player: Player): void {
   onClick("#octave-down", () => shift(-1));
   onClick("#octave-up", () => shift(1));
   shift(0);
+}
+
+function runPerformance({ synth }: Audio): (key: number) => boolean {
+  const button = find("#transpose", HTMLButtonElement);
+  let performance = DEFAULT_PERFORMANCE;
+  let isWaitingForKey = false;
+  const change = (part: Partial<Performance>): void => {
+    performance = { ...performance, ...part };
+    synth.setPerformance(performance);
+  };
+  const showTranspose = (): void => {
+    button.classList.toggle("waiting", isWaitingForKey);
+    button.ariaPressed = `${performance.transpose !== 0}`;
+  };
+
+  buildPlay(find("#play", HTMLElement), (name, position) => change(PLAY_CONTROLS[name](position)));
+  onClick("#transpose", () => {
+    isWaitingForKey = !isWaitingForKey;
+    showTranspose();
+    say(isWaitingForKey ? "Press the key to transpose to" : "Ready");
+  });
+  return (key) => {
+    if (!isWaitingForKey) return false;
+    isWaitingForKey = false;
+    change({ transpose: key === HIGHEST_KEY ? 12 : key % 12 });
+    showTranspose();
+    say(performance.transpose === 0 ? "Normal key" : `In the key of ${NOTE_NAMES[key % 12]}`);
+    return true;
+  };
 }
 
 function runPatches({ synth }: Audio, first: Patch): void {
@@ -132,16 +164,18 @@ function runRecorder(audio: Audio): void {
       recorder = recordSound(audio, download);
     }
     button.ariaPressed = `${recorder !== undefined}`;
-    button.textContent = recorder ? "Stop" : "Record";
   });
 }
 
 export function runApp(audio: Audio, patch: Patch): void {
   const { context, synth, volume, analyser } = audio;
+  const transposeTo = runPerformance(audio);
   const player = buildKeyboard(
     find("#keyboard", HTMLElement),
-    (note) => synth.noteOn(note),
-    (note) => synth.noteOff(note),
+    (key) => {
+      if (!transposeTo(key)) synth.noteOn(key);
+    },
+    (key) => synth.noteOff(key),
   );
   let bend: Bend = { position: 0, toPitch: 5, toCutoff: 0 };
   const changeBend = (change: Partial<Bend>): void => {

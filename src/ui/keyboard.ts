@@ -1,5 +1,5 @@
-const LOWEST_KEY = 36;
-const HIGHEST_KEY = 96;
+import { HIGHEST_KEY, LOWEST_KEY } from "../junox/constants.ts";
+
 const BLACK_KEYS = [1, 3, 6, 8, 10];
 const TYPED_CODES = [..."AWSEDFTGYHUJKOLP".split("").map((letter) => `Key${letter}`), "Semicolon"];
 const TYPED_BASE = 60;

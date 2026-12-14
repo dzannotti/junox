@@ -1,4 +1,5 @@
 import Junox, { type Bend } from "./junox/junox.ts";
+import type { Performance } from "./junox/keyassigner.ts";
 import type { ParamName, ParamValue, Patch } from "./junox/patches.ts";
 
 export type Message =
@@ -7,6 +8,7 @@ export type Message =
   | { readonly action: "set-param"; readonly name: ParamName; readonly value: ParamValue }
   | { readonly action: "set-patch"; readonly patch: Patch }
   | { readonly action: "set-bend"; readonly bend: Bend }
+  | { readonly action: "set-performance"; readonly performance: Performance }
   | { readonly action: "lfo-trigger-on" }
   | { readonly action: "lfo-trigger-off" }
   | { readonly action: "panic" };
@@ -41,6 +43,9 @@ class JunoxProcessor extends AudioWorkletProcessor {
         break;
       case "set-bend":
         this.#synth.setBend(message.bend);
+        break;
+      case "set-performance":
+        this.#synth.setPerformance(message.performance);
         break;
       case "lfo-trigger-on":
         this.#synth.lfoTrigger();
