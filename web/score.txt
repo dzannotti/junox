@@ -1,0 +1,49 @@
+start 48000 1
+set 0 6
+set 2 2
+set 3 5
+set 4 0
+set 7 1
+set 8 7
+set 9 1
+set 10 1
+set 11 4
+set 12 6
+set 13 5
+set 15 1
+set 16 5
+set 17 0
+set 19 3
+set 20 5
+set 21 6
+set 22 5
+set 23 1
+on 45
+play 4801
+on 52
+on 57
+play 9600
+on 60
+on 64
+on 69
+play 24000
+set 11 7.3
+set 23 2
+play 12000
+off 45
+on 33
+set 25 10
+set 24 0.7
+play 12000
+set 24 0
+set 12 10
+set 11 5
+play 24000
+set 23 3
+off 52
+off 57
+off 60
+off 64
+off 69
+off 33
+play 48000

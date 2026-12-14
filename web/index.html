@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>junox</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Orbitron:wght@600&family=Righteous&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <div id="synth">
+      <header>
+        <div id="lcd">
+          <div>
+            <select id="patch" aria-label="Patch"><option value="">Panel</option></select>
+            <p id="status" role="status">Press a key to start</p>
+          </div>
+          <canvas id="scope" width="1200" height="128" aria-hidden="true"></canvas>
+        </div>
+        <div id="brand">
+          <h1>JUNOX</h1>
+          <button id="midi" type="button">Use MIDI</button>
+          <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.25" /></label>
+        </div>
+      </header>
+      <main>
+        <div id="panel"></div>
+        <div id="bed">
+          <div id="bender"></div>
+          <div id="keyboard" aria-label="Keyboard"></div>
+        </div>
+      </main>
+    </div>
+    <footer>
+      Keys A to ; on your computer keyboard play from middle C.
+      <a href="https://github.com/dzannotti/junox">Source</a>
+    </footer>
+  </body>
+</html>

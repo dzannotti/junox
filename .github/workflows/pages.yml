@@ -1,0 +1,29 @@
+name: Check and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: ./check.sh
+      - name: Publish the page
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin gh-pages
+          git worktree add -B gh-pages page origin/gh-pages
+          git -C page rm -rq .
+          cp web/*.html web/*.css web/*.svg web/*.wasm web/factory.txt web/main.js web/panel.js web/worklet.js page/
+          cd page
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --allow-empty -m "Deploy $GITHUB_SHA"
+          git push origin gh-pages
