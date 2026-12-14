@@ -396,6 +396,13 @@ test("the arpeggio patterns follow the owner's manual", () => {
   expect(arpeggioPattern([80], "up", 3)).toEqual([80, 92, 92]);
 });
 
+test("a chord that spans an octave does not repeat its top note in the next octave", () => {
+  const chord = [60, 64, 67, 71, 72];
+  const rising = [60, 64, 67, 71, 72, 76, 79, 83, 84];
+  expect(arpeggioPattern(chord, "up", 2)).toEqual(rising);
+  expect(arpeggioPattern(chord, "upDown", 2)).toEqual([...rising, 83, 79, 76, 72, 71, 67, 64]);
+});
+
 test("the arpeggio rate covers the specified 1.5 to 50 steps in a second", () => {
   expect(sliderToArpeggioRate(0)).toBeCloseTo(1.5, 0);
   expect(Math.abs(sliderToArpeggioRate(10) - 50)).toBeLessThan(2);
@@ -432,6 +439,33 @@ test("the arpeggio starts with the key, plays one note at a time, and stops with
   expect(sounding()).toEqual([64]);
   for (const key of [60, 64]) keys.release(key);
   expect(sounding()).toEqual([]);
+});
+
+test("the arpeggio continues from its first note when the rest of the chord arrives", () => {
+  for (const [arpeggioMode, expected] of [
+    ["up", [60, 64, 67, 60]],
+    ["upDown", [60, 64, 67, 64]],
+    ["down", [60, 67, 64, 60]],
+  ] as const) {
+    const { keys, set, run, started } = assignKeys();
+    set({ arpeggio: true, arpeggioMode });
+    for (const key of [60, 64, 67]) {
+      keys.press(key);
+      run(0.01);
+    }
+    run(3 / sliderToArpeggioRate(5));
+    expect(started, arpeggioMode).toEqual(expected);
+  }
+});
+
+test("a change of rate does not turn the arpeggio around", () => {
+  const { keys, set, run, started } = assignKeys();
+  set({ arpeggio: true, arpeggioMode: "upDown" });
+  for (const key of [60, 64, 67, 71]) keys.press(key);
+  run(4.5 / sliderToArpeggioRate(5));
+  set({ arpeggio: true, arpeggioMode: "upDown", arpeggioRate: 6 });
+  run(1.6 / sliderToArpeggioRate(6));
+  expect(started.slice(0, 6)).toEqual([60, 64, 67, 71, 67, 64]);
 });
 
 test("hold keeps the released keys until it is switched off", () => {
