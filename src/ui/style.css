@@ -356,9 +356,14 @@ fieldset:not(.stacked) {
 }
 
 #bed {
+  --fader: 82px;
   display: flex;
   padding-top: 12px;
   background: #0d0d0e;
+}
+
+#bed section > div {
+  padding-block: 10px;
 }
 
 #bed section {
@@ -371,7 +376,7 @@ fieldset:not(.stacked) {
   position: relative;
   display: flex;
   flex: 1;
-  min-height: 196px;
+  min-height: 150px;
   border-top: 3px solid #6d0d0b;
   touch-action: none;
   user-select: none;
@@ -430,8 +435,7 @@ fieldset:not(.stacked) {
   grid-template-columns: 1fr 1fr;
   align-content: start;
   justify-items: center;
-  gap: 12px 8px;
-  padding-top: 16px;
+  gap: 10px 8px;
 }
 
 #shift button:not(.wide) {
