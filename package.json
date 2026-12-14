@@ -1,84 +1,29 @@
 {
   "name": "junox",
-  "version": "0.1.0",
-  "license": "GPL",
+  "version": "1.0.0",
+  "description": "A Juno-60 for the browser, in TypeScript",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "start": "cross-env NODE_ENV=development webpack-dev-server --hot --mode development --config webpack.config.js",
-    "lint": "eslint src",
-    "build": "cross-env NODE_ENV=production rimraf dist && webpack --mode production --config webpack.config.js",
-    "stats": "cross-env NODE_ENV=production rimraf dist && webpack --mode production --config webpack.config.js --json > stats.json",
-    "deploy": "gh-pages --dist dist",
-    "test": "jest",
-    "tdd": "jest --watch",
-    "convert:patches": "node patches/Juno60.js"
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "eslintIgnore": [
-    "src/vendor"
-  ],
-  "husky": {
-    "hooks": {
-      "pre-commit": "pretty-quick --staged"
-    }
-  },
-  "dependencies": {
-    "@babel/preset-env": "^7.4.4",
-    "audioworklet-polyfill": "^1.1.2",
-    "copy-to-clipboard": "^3.2.0",
-    "filesaver.js": "^1.3.4",
-    "lz-string": "^1.4.4",
-    "prop-types": "^15.7.2",
-    "react": "^16.8.6",
-    "react-dom": "^16.8.6",
-    "react-loader-spinner": "^2.3.0",
-    "react-piano": "^3.1.2",
-    "react-range": "^1.0.5",
-    "react-select": "^2.4.3",
-    "styled-components": "^4.2.0",
-    "styled-reset": "^2.0.9"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "check": "tsc && biome check . && vitest run"
   },
   "devDependencies": {
-    "@babel/core": "^7.4.4",
-    "@babel/plugin-proposal-class-properties": "^7.4.4",
-    "@babel/plugin-proposal-decorators": "^7.4.4",
-    "@babel/plugin-proposal-do-expressions": "^7.2.0",
-    "@babel/plugin-proposal-export-default-from": "^7.2.0",
-    "@babel/plugin-proposal-export-namespace-from": "^7.2.0",
-    "@babel/plugin-proposal-pipeline-operator": "^7.3.2",
-    "@babel/plugin-proposal-throw-expressions": "^7.2.0",
-    "@babel/plugin-syntax-dynamic-import": "^7.2.0",
-    "@babel/plugin-transform-runtime": "^7.4.4",
-    "@babel/preset-react": "^7.0.0",
-    "@babel/preset-stage-0": "^7.0.0",
-    "babel-eslint": "^10.0.1",
-    "babel-jest": "^24.8.0",
-    "babel-loader": "^8.0.5",
-    "babel-plugin-lodash": "^3.3.4",
-    "babel-plugin-transform-export-extensions": "^6.22.0",
-    "cross-env": "^5.2.0",
-    "css-loader": "^2.1.1",
-    "csv-parser": "^2.3.0",
-    "eslint": "^5.16.0",
-    "eslint-config-react-app": "^4.0.0",
-    "eslint-plugin-flowtype": "^3.6.1",
-    "eslint-plugin-import": "^2.17.2",
-    "eslint-plugin-jsx-a11y": "^6.2.1",
-    "eslint-plugin-react": "^7.12.4",
-    "eslint-plugin-react-hooks": "^1.6.0",
-    "gh-pages": "^2.0.1",
-    "html-webpack-plugin": "^3.2.0",
-    "husky": "^2.2.0",
-    "jest": "^24.8.0",
-    "mini-css-extract-plugin": "^0.6.0",
-    "prettier": "^1.17.0",
-    "pretty-quick": "^1.10.0",
-    "rimraf": "^2.6.3",
-    "style-loader": "^0.23.1",
-    "webpack": "^4.31.0",
-    "webpack-cli": "^3.3.2",
-    "webpack-dev-server": "^3.3.1",
-    "worklet-loader": "^1.0.0"
+    "@biomejs/biome": "^2.6.11",
+    "@types/audioworklet": "^0.0.103",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/righteous": "^5.3.1"
   }
 }

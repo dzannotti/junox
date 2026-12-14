@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A Juno-60 synthesizer that you can play in the browser" />
+    <meta name="theme-color" content="#29292c" />
+    <title>JUNOX</title>
+    <link rel="icon" href="/icon.svg" />
+    <script type="module" src="/src/ui/main.ts"></script>
+  </head>
+  <body>
+    <main id="synth">
+      <header>
+        <div id="lcd">
+          <div>
+            <select id="patch" aria-label="Patch">
+              <option value="">Panel</option>
+            </select>
+            <p id="status" role="status">Press a key to start</p>
+          </div>
+          <canvas id="scope" width="1200" height="128" aria-hidden="true"></canvas>
+        </div>
+        <div id="brand">
+          <h1>JUNOX</h1>
+          <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.25" /></label>
+          <button id="midi" type="button" aria-pressed="false">MIDI</button>
+          <button id="panic" type="button">Panic</button>
+          <button id="record" type="button" aria-pressed="false">Record</button>
+        </div>
+      </header>
+      <form id="panel"></form>
+      <div id="bed">
+        <section id="shift">
+          <h2>Octave</h2>
+          <div>
+            <div id="octave" class="wide" role="img"><i></i><i></i><i></i><i></i><i></i></div>
+            <button id="octave-down" type="button" aria-label="Octave down">&lt;</button>
+            <button id="octave-up" type="button" aria-label="Octave up">&gt;</button>
+            <button id="share" type="button" class="wide">Share patch</button>
+          </div>
+        </section>
+        <div id="keyboard"></div>
+      </div>
+    </main>
+    <footer>
+      Play with a MIDI keyboard, the mouse, or the keys A to ; on your computer keyboard.
+      <a href="https://github.com/dzannotti/junox">Source</a>
+    </footer>
+  </body>
+</html>
